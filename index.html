@@ -5,22 +5,67 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>VR World V10</title>
 <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+
 <style>
-body{margin:0;font-family:Arial,sans-serif}
-#instructions{position:fixed;top:12px;left:12px;z-index:10;color:#fff;background:rgba(0,0,0,.78);padding:12px;border-radius:8px;line-height:1.5;pointer-events:none}
-#vrButton{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:20;padding:18px 36px;font-size:22px;font-weight:bold;color:#fff;background:#2675D8;border:0;border-radius:14px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.4)}
-#vrButton:disabled{background:#666;cursor:default}
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+}
+
+#vrButton {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  z-index: 99999;
+  padding: 18px 36px;
+  font-size: 22px;
+  font-weight: bold;
+  color: #fff;
+  background: #2675D8;
+  border: 0;
+  border-radius: 14px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0,0,0,.4);
+}
+
+#vrButton:disabled {
+  background: #666;
+  cursor: default;
+}
+
+#instructions {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 10;
+  color: #fff;
+  background: rgba(0,0,0,.78);
+  padding: 12px;
+  border-radius: 8px;
+  line-height: 1.5;
+  pointer-events: none;
+}
 </style>
+
 <script>
 // ======================================================
 // HELPERS: seeded random, procedural textures, materials
 // ======================================================
-const R = (s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; })(1234);
+
+const R = (s => () => {
+  s |= 0;
+  s = s + 0x6D2B79F5 | 0;
+  let t = Math.imul(s ^ s >>> 15, 1 | s);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+})(1234);
 
 function canvasTex(size, draw, rx = 1, ry = rx) {
   const c = document.createElement('canvas');
   c.width = c.height = size;
   draw(c.getContext('2d'), size);
+
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(rx, ry);
@@ -30,165 +75,356 @@ function canvasTex(size, draw, rx = 1, ry = rx) {
 }
 
 const speckle = (base, cols, n, w, h) => (g, s) => {
-  g.fillStyle = base; g.fillRect(0, 0, s, s);
+  g.fillStyle = base;
+  g.fillRect(0, 0, s, s);
   g.globalAlpha = 0.35;
+
   for (let i = 0; i < n; i++) {
     g.fillStyle = cols[i % cols.length];
-    g.fillRect(Math.random() * s, Math.random() * s, w * (0.5 + Math.random()), h * (0.5 + Math.random()));
+    g.fillRect(
+      Math.random() * s,
+      Math.random() * s,
+      w * (0.5 + Math.random()),
+      h * (0.5 + Math.random())
+    );
   }
+
   g.globalAlpha = 1;
 };
 
 const M = {};
+
 function mats() {
   if (M.ready) return M;
+
   const std = o => new THREE.MeshStandardMaterial(o);
-  M.ground = std({ map: canvasTex(256, speckle('#4a7d3f', ['#3a6b34', '#5e9548', '#2f5a2c', '#6aa04e'], 2600, 2, 6), 100), roughness: 1 });
-  M.bark = std({ map: canvasTex(256, speckle('#6b4a35', ['#4a3223', '#8a6347', '#3a2619'], 900, 2, 36), 3, 2), roughness: 1 });
-  M.leaf = std({ map: canvasTex(256, speckle('#2e6b38', ['#1f5228', '#3f8447', '#285f31'], 1800, 5, 5), 2, 2), roughness: 1 });
-  M.wood = std({ map: canvasTex(128, speckle('#5a3d2c', ['#3f2a1d', '#74503a'], 500, 2, 30), 1, 1), roughness: 0.75 });
-  M.metal = std({ map: canvasTex(256, speckle('#b8c4ce', ['#dde6ee', '#8e9ba6', '#a8b5c0'], 1300, 40, 1), 1, 1), metalness: 1, roughness: 0.3 });
-  M.metalDark = std({ color: '#5d6a75', metalness: 1, roughness: 0.35 });
-  M.leather = std({ color: '#2a1c14', roughness: 0.8 });
+
+  M.ground = std({
+    map: canvasTex(256, speckle('#4a7d3f',
+      ['#3a6b34', '#5e9548', '#2f5a2c', '#6aa04e'],
+      2600, 2, 6), 100),
+    roughness: 1
+  });
+
+  M.bark = std({
+    map: canvasTex(256, speckle('#6b4a35',
+      ['#4a3223', '#8a6347', '#3a2619'],
+      900, 2, 36), 3, 2),
+    roughness: 1
+  });
+
+  M.leaf = std({
+    map: canvasTex(256, speckle('#2e6b38',
+      ['#1f5228', '#3f8447', '#285f31'],
+      1800, 5, 5), 2, 2),
+    roughness: 1
+  });
+
+  M.wood = std({
+    map: canvasTex(128, speckle('#5a3d2c',
+      ['#3f2a1d', '#74503a'],
+      500, 2, 30), 1, 1),
+    roughness: 0.75
+  });
+
+  M.metal = std({
+    map: canvasTex(256, speckle('#b8c4ce',
+      ['#dde6ee', '#8e9ba6', '#a8b5c0'],
+      1300, 40, 1), 1, 1),
+    metalness: 1,
+    roughness: 0.3
+  });
+
+  M.metalDark = std({
+    color: '#5d6a75',
+    metalness: 1,
+    roughness: 0.35
+  });
+
+  M.leather = std({
+    color: '#2a1c14',
+    roughness: 0.8
+  });
+
   M.ready = true;
   return M;
 }
 
 const hill = (x, z) => {
   const k = Math.max(0, Math.hypot(x, z) - 26);
-  return k * 0.09 * (0.6 + 0.4 * Math.sin(x * 0.13) * Math.cos(z * 0.11)) + k * k * 0.004;
+  return k * 0.09 *
+    (0.6 + 0.4 * Math.sin(x * 0.13) * Math.cos(z * 0.11))
+    + k * k * 0.004;
 };
 
-const D = new THREE.Object3D(), C = new THREE.Color();
+const D = new THREE.Object3D();
+const C = new THREE.Color();
+
 function inst(geo, mat, n, fn, shadow = true) {
   const im = new THREE.InstancedMesh(geo, mat, n);
+
   for (let i = 0; i < n; i++) {
-    D.position.set(0, 0, 0); D.rotation.set(0, 0, 0); D.scale.set(1, 1, 1);
+    D.position.set(0, 0, 0);
+    D.rotation.set(0, 0, 0);
+    D.scale.set(1, 1, 1);
+
     const c = fn(D, i);
     D.updateMatrix();
     im.setMatrixAt(i, D.matrix);
+
     if (c) im.setColorAt(i, c);
   }
+
   im.frustumCulled = false;
   im.receiveShadow = shadow;
   return im;
 }
 
 const buzz = (el, power, ms) => {
-  try { el.components['tracked-controls'].controller.gamepad.hapticActuators[0].pulse(power, ms); } catch (e) {}
+  try {
+    el.components['tracked-controls']
+      .controller.gamepad.hapticActuators[0]
+      .pulse(power, ms);
+  } catch (e) {}
 };
 
 
 // ======================================================
-// SCENERY: sky, terrain, forest, rocks, grass, lighting env
+// SCENERY
 // ======================================================
+
 AFRAME.registerComponent('scenery', {
   init: function () {
-    const scene = this.el.object3D, m = mats();
+    const scene = this.el.object3D;
+    const m = mats();
+
     this.v = new THREE.Vector3();
 
-    // Sky dome with gradient and sun glow
     const c = document.createElement('canvas');
-    c.width = 8; c.height = 512;
-    const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 512);
-    [[0, '#3a73b8'], [.36, '#7db0df'], [.49, '#cfe3f0'], [.51, '#9db38c'], [1, '#566a49']].forEach(([o, col]) => gr.addColorStop(o, col));
-    g.fillStyle = gr; g.fillRect(0, 0, 8, 512);
+    c.width = 8;
+    c.height = 512;
+
+    const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 512);
+
+    [
+      [0, '#3a73b8'],
+      [.36, '#7db0df'],
+      [.49, '#cfe3f0'],
+      [.51, '#9db38c'],
+      [1, '#566a49']
+    ].forEach(([o, col]) => gr.addColorStop(o, col));
+
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 8, 512);
+
     const skyTex = new THREE.CanvasTexture(c);
     skyTex.colorSpace = THREE.SRGBColorSpace;
+
     this.sky = new THREE.Mesh(
       new THREE.SphereGeometry(180, 24, 16),
-      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
+      new THREE.MeshBasicMaterial({
+        map: skyTex,
+        side: THREE.BackSide,
+        fog: false,
+        depthWrite: false
+      })
     );
+
     this.sky.renderOrder = -2;
     this.sky.frustumCulled = false;
 
     const sc = document.createElement('canvas');
     sc.width = sc.height = 128;
-    const sg = sc.getContext('2d'), rg = sg.createRadialGradient(64, 64, 0, 64, 64, 64);
-    [[0, 'rgba(255,250,230,1)'], [.12, 'rgba(255,244,200,.9)'], [.3, 'rgba(255,220,150,.25)'], [1, 'rgba(255,200,120,0)']].forEach(([o, col]) => rg.addColorStop(o, col));
-    sg.fillStyle = rg; sg.fillRect(0, 0, 128, 128);
-    const sun = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: new THREE.CanvasTexture(sc), blending: THREE.AdditiveBlending,
-      fog: false, depthWrite: false, transparent: true
-    }));
+
+    const sg = sc.getContext('2d');
+    const rg = sg.createRadialGradient(64, 64, 0, 64, 64, 64);
+
+    [
+      [0, 'rgba(255,250,230,1)'],
+      [.12, 'rgba(255,244,200,.9)'],
+      [.3, 'rgba(255,220,150,.25)'],
+      [1, 'rgba(255,200,120,0)']
+    ].forEach(([o, col]) => rg.addColorStop(o, col));
+
+    sg.fillStyle = rg;
+    sg.fillRect(0, 0, 128, 128);
+
+    const sun = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: new THREE.CanvasTexture(sc),
+        blending: THREE.AdditiveBlending,
+        fog: false,
+        depthWrite: false,
+        transparent: true
+      })
+    );
+
     sun.scale.set(45, 45, 1);
     sun.position.set(-6, 14, 8).normalize().multiplyScalar(165);
     this.sky.add(sun);
     scene.add(this.sky);
 
-    // Terrain: flat play area, gentle hills far away
     const gg = new THREE.PlaneGeometry(220, 220, 110, 110);
     gg.rotateX(-Math.PI / 2);
+
     const p = gg.attributes.position;
-    for (let i = 0; i < p.count; i++) p.setY(i, hill(p.getX(i), p.getZ(i)));
+
+    for (let i = 0; i < p.count; i++) {
+      p.setY(i, hill(p.getX(i), p.getZ(i)));
+    }
+
     gg.computeVertexNormals();
+
     const ground = new THREE.Mesh(gg, m.ground);
     ground.receiveShadow = true;
     scene.add(ground);
 
-    // Forest ring (3 cone layers + trunk, all instanced)
     const trees = [];
+
     for (let i = 0; i < 70; i++) {
-      const a = R() * 6.283, r = 20 + R() * 35;
-      trees.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, s: 0.8 + R() * 1.1, ry: R() * 6.28, h: R() });
+      const a = R() * 6.283;
+      const r = 20 + R() * 35;
+
+      trees.push({
+        x: Math.cos(a) * r,
+        z: Math.sin(a) * r,
+        s: 0.8 + R() * 1.1,
+        ry: R() * 6.28,
+        h: R()
+      });
     }
+
     const place = (d, i) => {
       const t = trees[i];
+
       d.position.set(t.x, hill(t.x, t.z), t.z);
       d.rotation.y = t.ry;
       d.scale.setScalar(t.s);
+
       return t;
     };
+
     const trunk = new THREE.CylinderGeometry(0.14, 0.24, 2.2, 6);
     trunk.translate(0, 1.1, 0);
-    scene.add(inst(trunk, m.bark, trees.length, (d, i) => { place(d, i); }, false));
-    [[1.3, 2.3, 1.6], [1.0, 2.0, 2.7], [0.7, 1.8, 3.7]].forEach(([rad, h, y]) => {
+
+    scene.add(inst(trunk, m.bark, trees.length, (d, i) => {
+      place(d, i);
+    }, false));
+
+    [
+      [1.3, 2.3, 1.6],
+      [1.0, 2.0, 2.7],
+      [0.7, 1.8, 3.7]
+    ].forEach(([rad, h, y]) => {
       const geo = new THREE.ConeGeometry(rad, h, 8);
       geo.translate(0, y, 0);
+
       scene.add(inst(geo, m.leaf, trees.length, (d, i) => {
         const t = place(d, i);
-        return C.setHSL(0.28 + t.h * 0.08, 0.35, 0.72 + t.h * 0.25);
+        return C.setHSL(
+          0.28 + t.h * 0.08,
+          0.35,
+          0.72 + t.h * 0.25
+        );
       }, false));
     });
 
-    // Rocks (faceted, jittered by position so faces stay joined)
     const rock = new THREE.IcosahedronGeometry(1, 1);
     const rp = rock.attributes.position;
+
     for (let i = 0; i < rp.count; i++) {
-      const x = rp.getX(i), y = rp.getY(i), z = rp.getZ(i);
-      const k = 0.9 + 0.14 * Math.sin(x * 5.3 + y * 2.1) * Math.cos(z * 4.7 + y * 1.3);
+      const x = rp.getX(i);
+      const y = rp.getY(i);
+      const z = rp.getZ(i);
+
+      const k = 0.9 +
+        0.14 * Math.sin(x * 5.3 + y * 2.1) *
+        Math.cos(z * 4.7 + y * 1.3);
+
       rp.setXYZ(i, x * k, y * k, z * k);
     }
-    scene.add(inst(rock, new THREE.MeshStandardMaterial({ color: '#8b877f', roughness: 0.95, flatShading: true }), 28, (d) => {
-      const a = R() * 6.283, r = 11 + R() * 35, s = 0.3 + R() * 1.1;
-      const x = Math.cos(a) * r, z = Math.sin(a) * r;
-      d.position.set(x, hill(x, z) - s * 0.15, z);
-      d.rotation.y = R() * 6.28;
-      d.scale.set(s, s * 0.6, s);
-      return C.setHSL(0.1, 0.05, 0.6 + R() * 0.4);
-    }, false));
 
-    // Grass tufts in clumps
+    scene.add(inst(
+      rock,
+      new THREE.MeshStandardMaterial({
+        color: '#8b877f',
+        roughness: 0.95,
+        flatShading: true
+      }),
+      28,
+      (d) => {
+        const a = R() * 6.283;
+        const r = 11 + R() * 35;
+        const s = 0.3 + R() * 1.1;
+
+        const x = Math.cos(a) * r;
+        const z = Math.sin(a) * r;
+
+        d.position.set(x, hill(x, z) - s * 0.15, z);
+        d.rotation.y = R() * 6.28;
+        d.scale.set(s, s * 0.6, s);
+
+        return C.setHSL(0.1, 0.05, 0.6 + R() * 0.4);
+      },
+      false
+    ));
+
     const blade = new THREE.ConeGeometry(0.035, 0.24, 3);
     blade.translate(0, 0.12, 0);
-    let cx = 0, cz = 0;
-    scene.add(inst(blade, new THREE.MeshLambertMaterial({ color: 0xffffff }), 2600, (d, i) => {
-      if (i % 4 === 0) { const a = R() * 6.283, r = 2 + R() * 24; cx = Math.cos(a) * r; cz = Math.sin(a) * r; }
-      d.position.set(cx + (R() - 0.5) * 0.25, 0, cz + (R() - 0.5) * 0.25);
-      d.rotation.set((R() - 0.5) * 0.5, R() * 6.28, (R() - 0.5) * 0.5);
-      d.scale.set(1, 0.7 + R() * 1.1, 1);
-      return C.setHSL(0.24 + R() * 0.07, 0.5, 0.22 + R() * 0.14);
-    }, false));
 
-    // Image-based lighting from the sky
+    let cx = 0;
+    let cz = 0;
+
+    scene.add(inst(
+      blade,
+      new THREE.MeshLambertMaterial({ color: 0xffffff }),
+      2600,
+      (d, i) => {
+        if (i % 4 === 0) {
+          const a = R() * 6.283;
+          const r = 2 + R() * 24;
+          cx = Math.cos(a) * r;
+          cz = Math.sin(a) * r;
+        }
+
+        d.position.set(
+          cx + (R() - 0.5) * 0.25,
+          0,
+          cz + (R() - 0.5) * 0.25
+        );
+
+        d.rotation.set(
+          (R() - 0.5) * 0.5,
+          R() * 6.28,
+          (R() - 0.5) * 0.5
+        );
+
+        d.scale.set(1, 0.7 + R() * 1.1, 1);
+
+        return C.setHSL(
+          0.24 + R() * 0.07,
+          0.5,
+          0.22 + R() * 0.14
+        );
+      },
+      false
+    ));
+
     this.el.addEventListener('loaded', () => {
       const r = this.el.renderer;
+
       r.toneMapping = THREE.ACESFilmicToneMapping;
       r.toneMappingExposure = 1.0;
-      const pm = new THREE.PMREMGenerator(r), es = new THREE.Scene();
+
+      const pm = new THREE.PMREMGenerator(r);
+      const es = new THREE.Scene();
+
       es.add(this.sky.clone());
+
       scene.environment = pm.fromScene(es, 0.04, 0.1, 400).texture;
       scene.environmentIntensity = 0.8;
+
       pm.dispose();
     });
   },
@@ -196,6 +432,7 @@ AFRAME.registerComponent('scenery', {
   tick: function () {
     const cam = this.el.camera;
     if (!cam) return;
+
     cam.getWorldPosition(this.v);
     this.sky.position.set(this.v.x, 0, this.v.z);
   }
@@ -203,15 +440,22 @@ AFRAME.registerComponent('scenery', {
 
 
 // ======================================================
-// PLAYER MOVEMENT (relative to headset, with smoothing)
+// PLAYER MOVEMENT
 // ======================================================
+
 AFRAME.registerComponent('vr-movement', {
-  schema: { speed: { default: 2.25 }, turnSpeed: { default: 75 } },
+  schema: {
+    speed: { default: 2.25 },
+    turnSpeed: { default: 75 }
+  },
 
   init: function () {
-    this.leftX = 0; this.leftY = 0; this.rightX = 0;
+    this.leftX = 0;
+    this.leftY = 0;
+    this.rightX = 0;
     this.keys = {};
     this.camera = null;
+
     this.vel = new THREE.Vector3();
     this.target = new THREE.Vector3();
     this.fwd = new THREE.Vector3();
@@ -219,17 +463,35 @@ AFRAME.registerComponent('vr-movement', {
     this.q = new THREE.Quaternion();
     this.turnV = 0;
 
-    this.onDown = e => { this.keys[e.key.toLowerCase()] = true; };
-    this.onUp = e => { this.keys[e.key.toLowerCase()] = false; };
+    this.onDown = e => {
+      this.keys[e.key.toLowerCase()] = true;
+    };
+
+    this.onUp = e => {
+      this.keys[e.key.toLowerCase()] = false;
+    };
+
     window.addEventListener('keydown', this.onDown);
     window.addEventListener('keyup', this.onUp);
 
     this.el.sceneEl.addEventListener('loaded', () => {
       this.camera = document.querySelector('a-camera');
+
       const left = document.querySelector('#leftController');
       const right = document.querySelector('#rightController');
-      if (left) left.addEventListener('thumbstickmoved', e => { this.leftX = e.detail.x || 0; this.leftY = e.detail.y || 0; });
-      if (right) right.addEventListener('thumbstickmoved', e => { this.rightX = e.detail.x || 0; });
+
+      if (left) {
+        left.addEventListener('thumbstickmoved', e => {
+          this.leftX = e.detail.x || 0;
+          this.leftY = e.detail.y || 0;
+        });
+      }
+
+      if (right) {
+        right.addEventListener('thumbstickmoved', e => {
+          this.rightX = e.detail.x || 0;
+        });
+      }
     });
   },
 
@@ -237,45 +499,83 @@ AFRAME.registerComponent('vr-movement', {
     const dt = Math.min(delta / 1000, 0.05);
     if (!dt) return;
 
-    let x = this.leftX, y = this.leftY;
+    let x = this.leftX;
+    let y = this.leftY;
+
     const k = this.keys;
+
     if (k.w || k.arrowup) y = -1;
     if (k.s || k.arrowdown) y = 1;
     if (k.a || k.arrowleft) x = -1;
     if (k.d || k.arrowright) x = 1;
+
     if (Math.abs(x) < 0.18) x = 0;
     if (Math.abs(y) < 0.18) y = 0;
+
     const len = Math.hypot(x, y);
-    if (len > 1) { x /= len; y /= len; }
+
+    if (len > 1) {
+      x /= len;
+      y /= len;
+    }
 
     const rig = this.el.object3D;
+
     this.fwd.set(0, 0, -1);
     this.rgt.set(1, 0, 0);
+
     if (this.camera) {
       this.camera.object3D.getWorldQuaternion(this.q);
       this.fwd.applyQuaternion(this.q);
       this.rgt.applyQuaternion(this.q);
     } else {
-      this.fwd.set(-Math.sin(rig.rotation.y), 0, -Math.cos(rig.rotation.y));
-      this.rgt.set(Math.cos(rig.rotation.y), 0, -Math.sin(rig.rotation.y));
+      this.fwd.set(
+        -Math.sin(rig.rotation.y),
+        0,
+        -Math.cos(rig.rotation.y)
+      );
+
+      this.rgt.set(
+        Math.cos(rig.rotation.y),
+        0,
+        -Math.sin(rig.rotation.y)
+      );
     }
-    this.fwd.y = 0; this.rgt.y = 0;
-    this.fwd.normalize(); this.rgt.normalize();
+
+    this.fwd.y = 0;
+    this.rgt.y = 0;
+
+    this.fwd.normalize();
+    this.rgt.normalize();
 
     this.target.set(0, 0, 0)
       .addScaledVector(this.rgt, x)
       .addScaledVector(this.fwd, -y);
-    if (this.target.lengthSq() > 1) this.target.normalize();
+
+    if (this.target.lengthSq() > 1) {
+      this.target.normalize();
+    }
+
     this.target.multiplyScalar(this.data.speed);
 
-    // Ease in/out so starting and stopping feels gentle
-    this.vel.lerp(this.target, 1 - Math.exp(-dt * 10));
+    this.vel.lerp(
+      this.target,
+      1 - Math.exp(-dt * 10)
+    );
+
     rig.position.addScaledVector(this.vel, dt);
 
     let turn = this.rightX;
+
     if (Math.abs(turn) < 0.2) turn = 0;
-    this.turnV += (turn - this.turnV) * (1 - Math.exp(-dt * 12));
-    rig.rotation.y -= this.turnV * THREE.MathUtils.degToRad(this.data.turnSpeed) * dt;
+
+    this.turnV +=
+      (turn - this.turnV) * (1 - Math.exp(-dt * 12));
+
+    rig.rotation.y -=
+      this.turnV *
+      THREE.MathUtils.degToRad(this.data.turnSpeed) *
+      dt;
   },
 
   remove: function () {
@@ -288,18 +588,33 @@ AFRAME.registerComponent('vr-movement', {
 // ======================================================
 // BASIC PHYSICS
 // ======================================================
-AFRAME.registerComponent('physics-body', {
-  schema: { radius: { default: 0.25 }, gravity: { default: true } },
 
-  init: function () { this.velocity = new THREE.Vector3(); },
+AFRAME.registerComponent('physics-body', {
+  schema: {
+    radius: { default: 0.25 },
+    gravity: { default: true }
+  },
+
+  init: function () {
+    this.velocity = new THREE.Vector3();
+  },
 
   tick: function (time, delta) {
     const obj = this.el.object3D;
-    if (obj.userData.held || obj.userData.recalling || obj.userData.hovering) return;
+
+    if (
+      obj.userData.held ||
+      obj.userData.recalling ||
+      obj.userData.hovering
+    ) return;
+
     const dt = Math.min(delta / 1000, 0.05);
     if (!dt) return;
 
-    if (this.data.gravity) this.velocity.y -= 7.84 * dt;
+    if (this.data.gravity) {
+      this.velocity.y -= 7.84 * dt;
+    }
+
     obj.position.addScaledVector(this.velocity, dt);
 
     const isHammer = this.el.id === 'thorHammer';
@@ -307,14 +622,27 @@ AFRAME.registerComponent('physics-body', {
 
     if (obj.position.y < groundHeight) {
       obj.position.y = groundHeight;
-      this.velocity.y = this.velocity.y < -1 ? this.velocity.y * -0.12 : 0;
-      const f = Math.pow(isHammer ? 0.9919 : 0.919, dt * 60);
+
+      this.velocity.y =
+        this.velocity.y < -1 ? this.velocity.y * -0.12 : 0;
+
+      const f = Math.pow(
+        isHammer ? 0.9919 : 0.919,
+        dt * 60
+      );
+
       this.velocity.x *= f;
       this.velocity.z *= f;
-      if (Math.abs(this.velocity.x) < 0.035 && Math.abs(this.velocity.z) < 0.035 && Math.abs(this.velocity.y) < 0.08) {
+
+      if (
+        Math.abs(this.velocity.x) < 0.035 &&
+        Math.abs(this.velocity.z) < 0.035 &&
+        Math.abs(this.velocity.y) < 0.08
+      ) {
         this.velocity.set(0, 0, 0);
       }
     }
+
     this.velocity.multiplyScalar(Math.pow(0.999, dt * 60));
   }
 });
@@ -322,53 +650,100 @@ AFRAME.registerComponent('physics-body', {
 
 // ======================================================
 // VOXEL SANDBOX
-// 1000 instanced cubes with sleeping physics
 // ======================================================
+
 AFRAME.registerComponent('voxel-sandbox', {
   init: function () {
     this.cubes = [];
     this.size = 0.13;
     this.spacing = 0.132;
+
     this.center = new THREE.Vector3(3.1, 0, -5.0);
+
     this.acc = 0;
     this.step = 1 / 45;
+
     this.m = new THREE.Matrix4();
     this.q = new THREE.Quaternion();
     this.s = new THREE.Vector3(this.size, this.size, this.size);
+
     this.hand = new THREE.Vector3();
     this.d = new THREE.Vector3();
+
     this.hash = new Map();
     this.held = new Set();
+
     this.awake = true;
     this.still = 0;
+
     this.build();
   },
 
-  wake: function () { this.awake = true; this.still = 0; },
+  wake: function () {
+    this.awake = true;
+    this.still = 0;
+  },
 
   build: function () {
-    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0.0 });
-    this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, 1000);
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.5,
+      metalness: 0.0
+    });
+
+    this.mesh = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      mat,
+      1000
+    );
+
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;
     this.mesh.frustumCulled = false;
 
-    const colors = [0xE84A4A, 0xE98B38, 0xE8CF45, 0x50B96A, 0x3987D8, 0x9259CC, 0xD95B9C, 0xE5E5E5];
+    const colors = [
+      0xE84A4A,
+      0xE98B38,
+      0xE8CF45,
+      0x50B96A,
+      0x3987D8,
+      0x9259CC,
+      0xD95B9C,
+      0xE5E5E5
+    ];
+
     let index = 0;
-    for (let y = 0; y < 10; y++) for (let x = 0; x < 10; x++) for (let z = 0; z < 10; z++) {
-      const pos = new THREE.Vector3(
-        this.center.x + (x - 4.5) * this.spacing,
-        this.size / 2 + y * this.spacing,
-        this.center.z + (z - 4.5) * this.spacing
-      );
-      this.cubes.push({
-        id: index, position: pos.clone(), initialPosition: pos.clone(),
-        velocity: new THREE.Vector3(), offset: new THREE.Vector3(),
-        previousPosition: pos.clone(), heldBy: null
-      });
-      this.mesh.setColorAt(index, C.set(colors[(x + y + z) % 8]).multiplyScalar(0.88 + R() * 0.2));
-      index++;
+
+    for (let y = 0; y < 10; y++) {
+      for (let x = 0; x < 10; x++) {
+        for (let z = 0; z < 10; z++) {
+          const pos = new THREE.Vector3(
+            this.center.x + (x - 4.5) * this.spacing,
+            this.size / 2 + y * this.spacing,
+            this.center.z + (z - 4.5) * this.spacing
+          );
+
+          this.cubes.push({
+            id: index,
+            position: pos.clone(),
+            initialPosition: pos.clone(),
+            velocity: new THREE.Vector3(),
+            offset: new THREE.Vector3(),
+            previousPosition: pos.clone(),
+            heldBy: null
+          });
+
+          this.mesh.setColorAt(
+            index,
+            C.set(colors[(x + y + z) % 8])
+              .multiplyScalar(0.88 + R() * 0.2)
+          );
+
+          index++;
+        }
+      }
     }
+
     this.updateMatrices();
     this.el.object3D.add(this.mesh);
   },
@@ -379,59 +754,97 @@ AFRAME.registerComponent('voxel-sandbox', {
   },
 
   updateMatrices: function () {
-    for (const cube of this.cubes) this.writeCubeMatrix(cube);
+    for (const cube of this.cubes) {
+      this.writeCubeMatrix(cube);
+    }
+
     this.mesh.instanceMatrix.needsUpdate = true;
   },
 
   findNearest: function (position, maxDistance) {
-    let closest = null, best = maxDistance;
+    let closest = null;
+    let best = maxDistance;
+
     for (const cube of this.cubes) {
       if (cube.heldBy) continue;
+
       const d = cube.position.distanceTo(position);
-      if (d < best) { closest = cube; best = d; }
+
+      if (d < best) {
+        closest = cube;
+        best = d;
+      }
     }
+
     return closest;
   },
 
   grabCube: function (cube, controller) {
     if (!cube || cube.heldBy) return;
+
     controller.object3D.getWorldPosition(this.hand);
+
     cube.heldBy = controller;
     cube.velocity.set(0, 0, 0);
     cube.offset.subVectors(cube.position, this.hand);
+
     this.held.add(cube);
     this.wake();
   },
 
   releaseCube: function (cube, velocity) {
     if (!cube) return;
+
     cube.heldBy = null;
     cube.velocity.copy(velocity).clampLength(0, 12);
+
     this.held.delete(cube);
     this.wake();
   },
 
   applyHammerImpact: function (hammerPosition, velocity) {
     const speed = velocity.length();
+
     if (speed < 0.12) return 0;
-    const minimum = this.size * 0.5 + 0.48, min2 = minimum * minimum;
+
+    const minimum = this.size * 0.5 + 0.48;
+    const min2 = minimum * minimum;
     const push = Math.min(speed * 0.55, 8);
+
     let total = 0;
 
     for (const cube of this.cubes) {
       if (cube.heldBy) continue;
-      const dir = this.d.subVectors(cube.position, hammerPosition);
+
+      const dir = this.d.subVectors(
+        cube.position,
+        hammerPosition
+      );
+
       const d2 = dir.lengthSq();
+
       if (d2 > min2) continue;
+
       const distance = Math.sqrt(d2);
-      if (distance > 0.001) dir.divideScalar(distance);
-      else dir.copy(velocity).normalize();
+
+      if (distance > 0.001) {
+        dir.divideScalar(distance);
+      } else {
+        dir.copy(velocity).normalize();
+      }
 
       cube.velocity.addScaledVector(dir, push).clampLength(0, 14);
-      cube.position.addScaledVector(dir, Math.min(minimum - distance, 0.04));
+
+      cube.position.addScaledVector(
+        dir,
+        Math.min(minimum - distance, 0.04)
+      );
+
       total += push;
     }
+
     if (total > 0) this.wake();
+
     return total;
   },
 
@@ -443,53 +856,109 @@ AFRAME.registerComponent('voxel-sandbox', {
       cube.offset.set(0, 0, 0);
       cube.previousPosition.copy(cube.position);
     }
+
     this.held.clear();
     this.wake();
     this.updateMatrices();
   },
 
   key: function (x, y, z, cell) {
-    return ((Math.floor(x / cell) & 1023) << 20) | ((Math.floor(y / cell) & 1023) << 10) | (Math.floor(z / cell) & 1023);
+    return (
+      ((Math.floor(x / cell) & 1023) << 20) |
+      ((Math.floor(y / cell) & 1023) << 10) |
+      (Math.floor(z / cell) & 1023)
+    );
   },
 
   resolveCubeCollisions: function () {
-    const cell = this.size * 2.05, hash = this.hash, size = this.size;
-    hash.forEach(b => { b.length = 0; });
+    const cell = this.size * 2.05;
+    const hash = this.hash;
+    const size = this.size;
+
+    hash.forEach(b => {
+      b.length = 0;
+    });
 
     for (const cube of this.cubes) {
       if (cube.heldBy) continue;
-      const k = this.key(cube.position.x, cube.position.y, cube.position.z, cell);
+
+      const k = this.key(
+        cube.position.x,
+        cube.position.y,
+        cube.position.z,
+        cell
+      );
+
       let b = hash.get(k);
-      if (!b) { b = []; hash.set(k, b); }
+
+      if (!b) {
+        b = [];
+        hash.set(k, b);
+      }
+
       b.push(cube);
     }
 
     for (const cube of this.cubes) {
       if (cube.heldBy) continue;
+
       const p = cube.position;
-      for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) for (let oz = -1; oz <= 1; oz++) {
-        const bucket = hash.get(this.key(p.x + ox * cell, p.y + oy * cell, p.z + oz * cell, cell));
-        if (!bucket) continue;
 
-        for (const other of bucket) {
-          if (other.id <= cube.id) continue;
-          const dx = other.position.x - p.x, dy = other.position.y - p.y, dz = other.position.z - p.z;
-          const px = size - Math.abs(dx), py = size - Math.abs(dy), pz = size - Math.abs(dz);
-          if (px <= 0 || py <= 0 || pz <= 0) continue;
+      for (let ox = -1; ox <= 1; ox++) {
+        for (let oy = -1; oy <= 1; oy++) {
+          for (let oz = -1; oz <= 1; oz++) {
+            const bucket = hash.get(
+              this.key(
+                p.x + ox * cell,
+                p.y + oy * cell,
+                p.z + oz * cell,
+                cell
+              )
+            );
 
-          // Resolve along the axis with the smallest overlap
-          let ax, sign, amount;
-          if (px <= py && px <= pz) { ax = 'x'; sign = dx >= 0 ? 1 : -1; amount = px * 0.5; }
-          else if (py <= px && py <= pz) { ax = 'y'; sign = dy >= 0 ? 1 : -1; amount = py * 0.5; }
-          else { ax = 'z'; sign = dz >= 0 ? 1 : -1; amount = pz * 0.5; }
+            if (!bucket) continue;
 
-          p[ax] -= sign * amount;
-          other.position[ax] += sign * amount;
-          const rel = other.velocity[ax] - cube.velocity[ax];
-          if (rel * sign < 0) {
-            const imp = rel * 0.48;
-            cube.velocity[ax] += imp;
-            other.velocity[ax] -= imp;
+            for (const other of bucket) {
+              if (other.id <= cube.id) continue;
+
+              const dx = other.position.x - p.x;
+              const dy = other.position.y - p.y;
+              const dz = other.position.z - p.z;
+
+              const px = size - Math.abs(dx);
+              const py = size - Math.abs(dy);
+              const pz = size - Math.abs(dz);
+
+              if (px <= 0 || py <= 0 || pz <= 0) continue;
+
+              let ax, sign, amount;
+
+              if (px <= py && px <= pz) {
+                ax = 'x';
+                sign = dx >= 0 ? 1 : -1;
+                amount = px * 0.5;
+              } else if (py <= px && py <= pz) {
+                ax = 'y';
+                sign = dy >= 0 ? 1 : -1;
+                amount = py * 0.5;
+              } else {
+                ax = 'z';
+                sign = dz >= 0 ? 1 : -1;
+                amount = pz * 0.5;
+              }
+
+              p[ax] -= sign * amount;
+              other.position[ax] += sign * amount;
+
+              const rel =
+                other.velocity[ax] - cube.velocity[ax];
+
+              if (rel * sign < 0) {
+                const imp = rel * 0.48;
+                cube.velocity[ax] += imp;
+                other.velocity[ax] -= imp;
+              }
+            }
           }
         }
       }
@@ -498,39 +967,62 @@ AFRAME.registerComponent('voxel-sandbox', {
 
   simulate: function (dt) {
     const floor = this.size / 2;
+
     for (const cube of this.cubes) {
       if (cube.heldBy) continue;
+
       cube.velocity.y -= 9.8 * dt;
       cube.position.addScaledVector(cube.velocity, dt);
 
       if (cube.position.y < floor) {
         cube.position.y = floor;
-        cube.velocity.y = cube.velocity.y < -1 ? cube.velocity.y * -0.08 : 0;
+
+        cube.velocity.y =
+          cube.velocity.y < -1 ? cube.velocity.y * -0.08 : 0;
+
         cube.velocity.x *= 0.86;
         cube.velocity.z *= 0.86;
-        if (Math.abs(cube.velocity.x) < 0.025 && Math.abs(cube.velocity.z) < 0.025 && Math.abs(cube.velocity.y) < 0.04) {
+
+        if (
+          Math.abs(cube.velocity.x) < 0.025 &&
+          Math.abs(cube.velocity.z) < 0.025 &&
+          Math.abs(cube.velocity.y) < 0.04
+        ) {
           cube.velocity.set(0, 0, 0);
         }
       }
+
       cube.velocity.multiplyScalar(0.998);
     }
 
     this.resolveCubeCollisions();
 
     let maxMove = 0;
+
     for (const cube of this.cubes) {
       if (cube.heldBy) continue;
-      if (cube.position.y < floor) { cube.position.y = floor; cube.velocity.y = Math.max(0, cube.velocity.y); }
-      const mv = cube.position.distanceToSquared(cube.previousPosition);
+
+      if (cube.position.y < floor) {
+        cube.position.y = floor;
+        cube.velocity.y = Math.max(0, cube.velocity.y);
+      }
+
+      const mv = cube.position.distanceToSquared(
+        cube.previousPosition
+      );
+
       if (mv > maxMove) maxMove = mv;
+
       cube.previousPosition.copy(cube.position);
     }
 
-    // Sleep once everything has been still for a moment
     if (this.held.size === 0 && maxMove < 2e-8) {
       if (++this.still > 20) {
         this.awake = false;
-        for (const cube of this.cubes) cube.velocity.set(0, 0, 0);
+
+        for (const cube of this.cubes) {
+          cube.velocity.set(0, 0, 0);
+        }
       }
     } else {
       this.still = 0;
@@ -539,20 +1031,28 @@ AFRAME.registerComponent('voxel-sandbox', {
 
   tick: function (time, delta) {
     if (!this.awake) return;
+
     const dt = Math.min(delta / 1000, 0.05);
     if (!dt) return;
 
     this.acc += dt;
+
     let n = 0;
-    while (this.acc >= this.step && n < 2) { this.simulate(this.step); this.acc -= this.step; n++; }
+
+    while (this.acc >= this.step && n < 2) {
+      this.simulate(this.step);
+      this.acc -= this.step;
+      n++;
+    }
+
     if (this.acc > this.step) this.acc = 0;
 
-    // Held cubes follow the hand every frame
     for (const cube of this.held) {
       cube.heldBy.object3D.getWorldPosition(this.hand);
       cube.position.copy(this.hand).add(cube.offset);
       cube.previousPosition.copy(cube.position);
     }
+
     this.updateMatrices();
   }
 });
@@ -561,63 +1061,105 @@ AFRAME.registerComponent('voxel-sandbox', {
 // ======================================================
 // GRAB AND THROW
 // ======================================================
+
 AFRAME.registerComponent('hand-grabber', {
   init: function () {
     this.held = null;
     this.heldVoxel = null;
+
     this.pos = new THREE.Vector3();
     this.prev = new THREE.Vector3();
     this.raw = new THREE.Vector3();
     this.handVelocity = new THREE.Vector3();
+
     this.has = false;
     this.grabbables = null;
 
     this.el.addEventListener('gripdown', () => this.grab());
     this.el.addEventListener('gripup', () => this.release());
+
     this.el.addEventListener('triggerdown', () => this.grab());
     this.el.addEventListener('triggerup', () => this.release());
   },
 
   tick: function (time, delta) {
     const dt = Math.max(delta / 1000, 0.001);
+
     this.el.object3D.getWorldPosition(this.pos);
-    if (!this.has) { this.prev.copy(this.pos); this.has = true; return; }
+
+    if (!this.has) {
+      this.prev.copy(this.pos);
+      this.has = true;
+      return;
+    }
+
     this.raw.subVectors(this.pos, this.prev).divideScalar(dt);
-    // Light smoothing makes throws more consistent
     this.handVelocity.lerp(this.raw, 0.6);
     this.prev.copy(this.pos);
   },
 
   grab: function () {
     if (this.held || this.heldVoxel) return;
-    const handPosition = this.el.object3D.getWorldPosition(new THREE.Vector3());
-    if (!this.grabbables) this.grabbables = [...document.querySelectorAll('.grabbable')];
 
-    let closest = null, closestDistance = 0.8;
+    const handPosition = this.el.object3D.getWorldPosition(
+      new THREE.Vector3()
+    );
+
+    if (!this.grabbables) {
+      this.grabbables = [
+        ...document.querySelectorAll('.grabbable')
+      ];
+    }
+
+    let closest = null;
+    let closestDistance = 0.8;
+
     const tmp = new THREE.Vector3();
+
     for (const object of this.grabbables) {
-      if (object.object3D.userData.held || object.object3D.userData.recalling) continue;
-      const d = handPosition.distanceTo(object.object3D.getWorldPosition(tmp));
-      if (d < closestDistance) { closest = object; closestDistance = d; }
+      if (
+        object.object3D.userData.held ||
+        object.object3D.userData.recalling
+      ) continue;
+
+      const d = handPosition.distanceTo(
+        object.object3D.getWorldPosition(tmp)
+      );
+
+      if (d < closestDistance) {
+        closest = object;
+        closestDistance = d;
+      }
     }
 
     const sandbox = this.el.sceneEl.components['voxel-sandbox'];
-    const voxel = sandbox ? sandbox.findNearest(handPosition, closestDistance) : null;
+
+    const voxel = sandbox
+      ? sandbox.findNearest(handPosition, closestDistance)
+      : null;
+
     if (voxel) {
       this.heldVoxel = voxel;
       sandbox.grabCube(voxel, this.el);
       buzz(this.el, 0.25, 30);
       return;
     }
+
     if (!closest) return;
 
     this.held = closest;
+
     closest.object3D.userData.held = true;
     closest.object3D.userData.hovering = false;
+
     const body = closest.components['physics-body'];
+
     if (body) body.velocity.set(0, 0, 0);
+
     const recall = closest.components['hammer-recall'];
+
     if (recall) recall.stopRecall();
+
     this.el.object3D.attach(closest.object3D);
     buzz(this.el, 0.4, 50);
   },
@@ -625,115 +1167,181 @@ AFRAME.registerComponent('hand-grabber', {
   release: function () {
     if (this.heldVoxel) {
       const sandbox = this.el.sceneEl.components['voxel-sandbox'];
-      if (sandbox) sandbox.releaseCube(this.heldVoxel, this.handVelocity.clone().multiplyScalar(1.5));
+
+      if (sandbox) {
+        sandbox.releaseCube(
+          this.heldVoxel,
+          this.handVelocity.clone().multiplyScalar(1.5)
+        );
+      }
+
       this.heldVoxel = null;
       return;
     }
+
     if (!this.held) return;
 
     const object = this.held;
+
     this.el.sceneEl.object3D.attach(object.object3D);
     object.object3D.userData.held = false;
+
     const body = object.components['physics-body'];
+
     if (body) {
       body.velocity.copy(this.handVelocity).multiplyScalar(1.5);
-      if (object.id !== 'thorHammer') body.velocity.clampLength(0, 12);
+
+      if (object.id !== 'thorHammer') {
+        body.velocity.clampLength(0, 12);
+      }
     }
+
     this.held = null;
   }
 });
 
 
 // ======================================================
-// HAMMER RECALL (tap A)
+// HAMMER RECALL
 // ======================================================
+
 AFRAME.registerComponent('hammer-recall', {
   init: function () {
     this.active = false;
+
     this.targetPosition = new THREE.Vector3();
     this.targetRotation = new THREE.Quaternion();
+
     this.cur = new THREE.Vector3();
     this.pq = new THREE.Quaternion();
+
     this.rightController = null;
     this.onPress = () => this.startRecall();
 
     this.el.sceneEl.addEventListener('loaded', () => {
-      this.rightController = document.querySelector('#rightController');
-      if (this.rightController) this.rightController.addEventListener('abuttondown', this.onPress);
+      this.rightController =
+        document.querySelector('#rightController');
+
+      if (this.rightController) {
+        this.rightController.addEventListener(
+          'abuttondown',
+          this.onPress
+        );
+      }
     });
   },
 
   startRecall: function () {
     const hammer = this.el.object3D;
-    if (hammer.userData.held || this.active || !this.rightController) return;
-    this.rightController.object3D.getWorldPosition(this.targetPosition);
-    this.rightController.object3D.getWorldQuaternion(this.targetRotation);
+
+    if (
+      hammer.userData.held ||
+      this.active ||
+      !this.rightController
+    ) return;
+
+    this.rightController.object3D.getWorldPosition(
+      this.targetPosition
+    );
+
+    this.rightController.object3D.getWorldQuaternion(
+      this.targetRotation
+    );
+
     this.active = true;
+
     hammer.userData.recalling = true;
     hammer.userData.hovering = false;
+
     const body = this.el.components['physics-body'];
+
     if (body) body.velocity.set(0, 0, 0);
   },
 
   stopRecall: function () {
     this.active = false;
+
     const hammer = this.el.object3D;
+
     hammer.userData.recalling = false;
     hammer.userData.hovering = false;
+
     const body = this.el.components['physics-body'];
+
     if (body) body.velocity.set(0, 0, 0);
   },
 
   tick: function (time, delta) {
     if (!this.active) return;
+
     const dt = Math.min(delta / 1000, 0.05);
     if (!dt) return;
 
     const hammer = this.el.object3D;
+
     hammer.getWorldPosition(this.cur);
+
     const distance = this.cur.distanceTo(this.targetPosition);
 
     hammer.parent.getWorldQuaternion(this.pq);
-    const localRotation = this.pq.invert().multiply(this.targetRotation);
+
+    const localRotation = this.pq.invert().multiply(
+      this.targetRotation
+    );
 
     if (distance > 0.025) {
-      // Frame-rate independent easing
       const a = 1 - Math.exp(-dt * 7);
+
       this.cur.lerp(this.targetPosition, a);
       hammer.parent.worldToLocal(this.cur);
+
       hammer.position.copy(this.cur);
       hammer.quaternion.slerp(localRotation, a);
     } else {
       this.cur.copy(this.targetPosition);
       hammer.parent.worldToLocal(this.cur);
+
       hammer.position.copy(this.cur);
       hammer.quaternion.copy(localRotation);
+
       this.active = false;
+
       hammer.userData.recalling = false;
       hammer.userData.hovering = true;
+
       const body = this.el.components['physics-body'];
+
       if (body) body.velocity.set(0, 0, 0);
     }
   },
 
   remove: function () {
-    if (this.rightController) this.rightController.removeEventListener('abuttondown', this.onPress);
+    if (this.rightController) {
+      this.rightController.removeEventListener(
+        'abuttondown',
+        this.onPress
+      );
+    }
   }
 });
 
 
 // ======================================================
-// HAMMER PUSH (lists are cached, no per-frame allocations)
+// HAMMER PUSH
 // ======================================================
+
 AFRAME.registerComponent('hammer-push', {
   init: function () {
     this.previousCenter = new THREE.Vector3();
     this.hasPreviousCenter = false;
+
     this.lastObjectHits = new Map();
+
     this.center = new THREE.Vector3();
     this.iv = new THREE.Vector3();
     this.dir = new THREE.Vector3();
     this.pos = new THREE.Vector3();
+
     this.objs = null;
     this.trees = null;
   },
@@ -741,71 +1349,134 @@ AFRAME.registerComponent('hammer-push', {
   tick: function (time, delta) {
     const hammer = this.el.object3D;
     const hb = this.el.components['physics-body'];
+
     if (!hb) return;
 
     hammer.updateMatrixWorld(true);
-    const c = hammer.localToWorld(this.center.set(0, 0.85, 0));
-    if (!this.hasPreviousCenter) { this.previousCenter.copy(c); this.hasPreviousCenter = true; return; }
+
+    const c = hammer.localToWorld(
+      this.center.set(0, 0.85, 0)
+    );
+
+    if (!this.hasPreviousCenter) {
+      this.previousCenter.copy(c);
+      this.hasPreviousCenter = true;
+      return;
+    }
 
     const dt = Math.max(delta / 1000, 0.001);
     const held = hammer.userData.held;
+
     const iv = this.iv.set(0, 0, 0);
 
-    if (held) iv.subVectors(c, this.previousCenter).divideScalar(dt);
-    else if (!hammer.userData.recalling && !hammer.userData.hovering) iv.copy(hb.velocity);
+    if (held) {
+      iv.subVectors(c, this.previousCenter).divideScalar(dt);
+    } else if (
+      !hammer.userData.recalling &&
+      !hammer.userData.hovering
+    ) {
+      iv.copy(hb.velocity);
+    }
+
     this.previousCenter.copy(c);
 
-    if (hammer.userData.recalling || hammer.userData.hovering) return;
+    if (
+      hammer.userData.recalling ||
+      hammer.userData.hovering
+    ) return;
+
     const speed = iv.length();
+
     if (speed < 0.12) return;
 
     if (!this.objs) {
-      this.objs = [...document.querySelectorAll('.grabbable')].filter(o => o !== this.el);
-      this.trees = [...document.querySelectorAll('[breakable-tree]')];
+      this.objs = [
+        ...document.querySelectorAll('.grabbable')
+      ].filter(o => o !== this.el);
+
+      this.trees = [
+        ...document.querySelectorAll('[breakable-tree]')
+      ];
     }
 
     for (const object of this.objs) {
       const obj = object.object3D;
-      if (obj.userData.held || obj.userData.recalling || obj.userData.hovering) continue;
+
+      if (
+        obj.userData.held ||
+        obj.userData.recalling ||
+        obj.userData.hovering
+      ) continue;
+
       const body = object.components['physics-body'];
+
       if (!body) continue;
 
       obj.getWorldPosition(this.pos);
+
       const dir = this.dir.subVectors(this.pos, c);
       const distance = dir.length();
+
       const minimum = hb.data.radius + body.data.radius;
+
       if (distance >= minimum) continue;
 
       const last = this.lastObjectHits.get(object) || -Infinity;
+
       if (time - last < 90) continue;
+
       this.lastObjectHits.set(object, time);
 
-      if (distance > 0.001) dir.divideScalar(distance);
-      else dir.copy(iv).normalize();
+      if (distance > 0.001) {
+        dir.divideScalar(distance);
+      } else {
+        dir.copy(iv).normalize();
+      }
 
-      this.pos.addScaledVector(dir, Math.min(minimum - distance, 0.1));
+      this.pos.addScaledVector(
+        dir,
+        Math.min(minimum - distance, 0.1)
+      );
+
       obj.parent.worldToLocal(this.pos);
       obj.position.copy(this.pos);
 
       const push = Math.min(speed * 0.65, 10);
+
       body.velocity.addScaledVector(dir, push).clampLength(0, 16);
-      if (!held) hb.velocity.addScaledVector(dir, -push * 0.45).clampLength(0, 16);
+
+      if (!held) {
+        hb.velocity.addScaledVector(
+          dir,
+          -push * 0.45
+        ).clampLength(0, 16);
+      }
     }
 
     const sandbox = this.el.sceneEl.components['voxel-sandbox'];
+
     if (sandbox) {
       const reaction = sandbox.applyHammerImpact(c, iv);
+
       if (!held && reaction > 0) {
-        hb.velocity.addScaledVector(this.dir.copy(iv).normalize(), -Math.min(reaction * 0.002, 2));
+        hb.velocity.addScaledVector(
+          this.dir.copy(iv).normalize(),
+          -Math.min(reaction * 0.002, 2)
+        );
       }
     }
 
     for (const tree of this.trees) {
       const tc = tree.components['breakable-tree'];
+
       if (!tc || tc.broken) continue;
+
       tree.object3D.getWorldPosition(this.pos);
       this.pos.y += 1;
-      if (c.distanceTo(this.pos) < hb.data.radius + 0.35) tc.hit(speed, time, c);
+
+      if (c.distanceTo(this.pos) < hb.data.radius + 0.35) {
+        tc.hit(speed, time, c);
+      }
     }
   }
 });
@@ -814,57 +1485,115 @@ AFRAME.registerComponent('hammer-push', {
 // ======================================================
 // BREAKABLE TREE
 // ======================================================
+
 AFRAME.registerComponent('breakable-tree', {
   init: function () {
     this.hits = 0;
     this.lastHit = -Infinity;
+
     this.broken = false;
     this.falling = false;
     this.fallProgress = 0;
-    this.fallAxis = new THREE.Vector3(1, 0, 0);
-    this.crackObjects = [];
-    this.crackMaterial = new THREE.LineBasicMaterial({ color: 0x1a0f08 });
 
-    const m = mats(), root = this.el.object3D;
+    this.fallAxis = new THREE.Vector3(1, 0, 0);
+
+    this.crackObjects = [];
+
+    this.crackMaterial = new THREE.LineBasicMaterial({
+      color: 0x1a0f08
+    });
+
+    const m = mats();
+    const root = this.el.object3D;
+
     const add = (geo, mat, y) => {
       const o = new THREE.Mesh(geo, mat);
+
       o.position.y = y;
       o.castShadow = true;
+
       root.add(o);
     };
-    add(new THREE.CylinderGeometry(0.2, 0.3, 2.2, 10), m.bark, 1.1);
-    add(new THREE.CylinderGeometry(0.3, 0.42, 0.3, 10), m.bark, 0.15); // root flare
-    [[1.45, 1.6, 2.0], [1.2, 1.5, 2.7], [0.95, 1.4, 3.4], [0.7, 1.3, 4.0], [0.4, 1.1, 4.55]]
-      .forEach(([r, h, y]) => add(new THREE.ConeGeometry(r, h, 10), m.leaf, y));
+
+    add(
+      new THREE.CylinderGeometry(0.2, 0.3, 2.2, 10),
+      m.bark,
+      1.1
+    );
+
+    add(
+      new THREE.CylinderGeometry(0.3, 0.42, 0.3, 10),
+      m.bark,
+      0.15
+    );
+
+    [
+      [1.45, 1.6, 2.0],
+      [1.2, 1.5, 2.7],
+      [0.95, 1.4, 3.4],
+      [0.7, 1.3, 4.0],
+      [0.4, 1.1, 4.55]
+    ].forEach(([r, h, y]) => {
+      add(new THREE.ConeGeometry(r, h, 10), m.leaf, y);
+    });
 
     this.originalQuaternion = root.quaternion.clone();
   },
 
   addCracks: function (hitNumber) {
     const root = this.el.object3D;
+
     for (let i = 0; i < 10; i++) {
       const angle = (i * 2.39996 + hitNumber * 0.73) % (Math.PI * 2);
+
       const startY = 0.48 + Math.random() * 1.05;
       const points = [];
+
       for (let j = 0; j <= 5; j++) {
         const t = j / 5;
         const a = angle + Math.sin(t * 7 + i) * 0.15;
         const y = startY + t * (0.2 + Math.random() * 0.3);
-        const r = 0.3 - 0.05 * y + 0.012; // follows the trunk taper
-        points.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+        const r = 0.3 - 0.05 * y + 0.012;
+
+        points.push(
+          new THREE.Vector3(
+            Math.cos(a) * r,
+            y,
+            Math.sin(a) * r
+          )
+        );
       }
-      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), this.crackMaterial);
+
+      const line = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(points),
+        this.crackMaterial
+      );
+
       root.add(line);
       this.crackObjects.push(line);
 
       for (let b = 0; b < 2; b++) {
         const s = points[1 + b * 2];
+
         const bp = [
           s.clone(),
-          new THREE.Vector3(s.x + Math.cos(angle + b) * 0.045, s.y + 0.07, s.z + Math.sin(angle + b) * 0.045),
-          new THREE.Vector3(s.x + Math.cos(angle + b) * 0.08, s.y + 0.13, s.z + Math.sin(angle + b) * 0.08)
+          new THREE.Vector3(
+            s.x + Math.cos(angle + b) * 0.045,
+            s.y + 0.07,
+            s.z + Math.sin(angle + b) * 0.045
+          ),
+          new THREE.Vector3(
+            s.x + Math.cos(angle + b) * 0.08,
+            s.y + 0.13,
+            s.z + Math.sin(angle + b) * 0.08
+          )
         ];
-        const bl = new THREE.Line(new THREE.BufferGeometry().setFromPoints(bp), this.crackMaterial);
+
+        const bl = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(bp),
+          this.crackMaterial
+        );
+
         root.add(bl);
         this.crackObjects.push(bl);
       }
@@ -872,136 +1601,287 @@ AFRAME.registerComponent('breakable-tree', {
   },
 
   hit: function (speed, time, hammerPosition) {
-    if (this.broken || speed < 1.25 || time - this.lastHit < 450) return;
+    if (
+      this.broken ||
+      speed < 1.25 ||
+      time - this.lastHit < 450
+    ) return;
+
     this.lastHit = time;
     this.hits++;
+
     this.addCracks(this.hits);
-    if (this.hits >= 3) this.breakTree(hammerPosition);
+
+    if (this.hits >= 3) {
+      this.breakTree(hammerPosition);
+    }
   },
 
   breakTree: function (hammerPosition) {
     if (this.broken) return;
+
     this.broken = true;
     this.falling = true;
     this.fallProgress = 0;
 
-    const tp = this.el.object3D.getWorldPosition(new THREE.Vector3());
-    const dir = new THREE.Vector3(tp.x - hammerPosition.x, 0, tp.z - hammerPosition.z);
-    if (dir.lengthSq() < 0.001) dir.set(0, 0, -1);
+    const tp = this.el.object3D.getWorldPosition(
+      new THREE.Vector3()
+    );
+
+    const dir = new THREE.Vector3(
+      tp.x - hammerPosition.x,
+      0,
+      tp.z - hammerPosition.z
+    );
+
+    if (dir.lengthSq() < 0.001) {
+      dir.set(0, 0, -1);
+    }
+
     dir.normalize();
-    const pr = this.el.object3D.parent.getWorldQuaternion(new THREE.Quaternion());
+
+    const pr = this.el.object3D.parent.getWorldQuaternion(
+      new THREE.Quaternion()
+    );
+
     dir.applyQuaternion(pr.invert());
+
     this.fallAxis.set(dir.z, 0, -dir.x).normalize();
   },
 
   tick: function (time, delta) {
     if (!this.falling) return;
+
     const dt = Math.min(delta / 1000, 0.05);
-    this.fallProgress = Math.min(this.fallProgress + dt * 0.42, 1);
+
+    this.fallProgress = Math.min(
+      this.fallProgress + dt * 0.42,
+      1
+    );
+
     const t = this.fallProgress;
-    const angle = t * t * (3 - 2 * t) * Math.PI / 2;
-    this.el.object3D.quaternion.copy(this.originalQuaternion)
-      .multiply(new THREE.Quaternion().setFromAxisAngle(this.fallAxis, angle));
+
+    const angle =
+      t * t * (3 - 2 * t) * Math.PI / 2;
+
+    this.el.object3D.quaternion.copy(
+      this.originalQuaternion
+    ).multiply(
+      new THREE.Quaternion().setFromAxisAngle(
+        this.fallAxis,
+        angle
+      )
+    );
+
     if (t >= 1) this.falling = false;
   },
 
   reset: function () {
     this.hits = 0;
     this.lastHit = -Infinity;
+
     this.broken = false;
     this.falling = false;
     this.fallProgress = 0;
-    this.el.object3D.quaternion.copy(this.originalQuaternion);
-    this.crackObjects.forEach(o => { o.parent.remove(o); o.geometry.dispose(); });
+
+    this.el.object3D.quaternion.copy(
+      this.originalQuaternion
+    );
+
+    this.crackObjects.forEach(o => {
+      o.parent.remove(o);
+      o.geometry.dispose();
+    });
+
     this.crackObjects = [];
   },
 
-  remove: function () { this.crackMaterial.dispose(); }
+  remove: function () {
+    this.crackMaterial.dispose();
+  }
 });
 
 
 // ======================================================
 // THOR'S HAMMER MODEL
 // ======================================================
+
 AFRAME.registerComponent('hammer-model', {
   init: function () {
-    const m = mats(), g = new THREE.Group();
+    const m = mats();
+    const g = new THREE.Group();
+
     const add = (geo, mat, x, y, z, rx) => {
       const o = new THREE.Mesh(geo, mat);
+
       o.position.set(x, y, z);
+
       if (rx) o.rotation.x = rx;
+
       o.castShadow = true;
       g.add(o);
     };
-    add(new THREE.CylinderGeometry(0.055, 0.065, 0.75, 14), m.wood, 0, 0.375, 0);
-    for (let i = 0; i < 7; i++) add(new THREE.TorusGeometry(0.066, 0.013, 6, 16), m.leather, 0, 0.16 + i * 0.055, 0, Math.PI / 2);
-    add(new THREE.SphereGeometry(0.085, 16, 12), m.leather, 0, 0, 0);
-    add(new THREE.CylinderGeometry(0.085, 0.085, 0.07, 16), m.metalDark, 0, 0.74, 0);
-    add(new THREE.BoxGeometry(0.78, 0.4, 0.43), m.metal, 0, 0.85, 0);
-    add(new THREE.BoxGeometry(0.2, 0.46, 0.5), m.metal, 0, 0.85, 0);
+
+    add(
+      new THREE.CylinderGeometry(0.055, 0.065, 0.75, 14),
+      m.wood,
+      0, 0.375, 0
+    );
+
+    for (let i = 0; i < 7; i++) {
+      add(
+        new THREE.TorusGeometry(0.066, 0.013, 6, 16),
+        m.leather,
+        0,
+        0.16 + i * 0.055,
+        0,
+        Math.PI / 2
+      );
+    }
+
+    add(
+      new THREE.SphereGeometry(0.085, 16, 12),
+      m.leather,
+      0, 0, 0
+    );
+
+    add(
+      new THREE.CylinderGeometry(0.085, 0.085, 0.07, 16),
+      m.metalDark,
+      0, 0.74, 0
+    );
+
+    add(
+      new THREE.BoxGeometry(0.78, 0.4, 0.43),
+      m.metal,
+      0, 0.85, 0
+    );
+
+    add(
+      new THREE.BoxGeometry(0.2, 0.46, 0.5),
+      m.metal,
+      0, 0.85, 0
+    );
+
     [-1, 1].forEach(s => {
-      add(new THREE.BoxGeometry(0.07, 0.44, 0.47), m.metalDark, s * 0.375, 0.85, 0);
-      add(new THREE.CylinderGeometry(0.12, 0.12, 0.02, 20), m.metalDark, 0, 0.85, s * 0.225, Math.PI / 2);
-      add(new THREE.TorusGeometry(0.13, 0.01, 6, 24), m.metal, 0, 0.85, s * 0.236);
+      add(
+        new THREE.BoxGeometry(0.07, 0.44, 0.47),
+        m.metalDark,
+        s * 0.375,
+        0.85,
+        0
+      );
+
+      add(
+        new THREE.CylinderGeometry(0.12, 0.12, 0.02, 20),
+        m.metalDark,
+        0, 0.85, s * 0.225,
+        Math.PI / 2
+      );
+
+      add(
+        new THREE.TorusGeometry(0.13, 0.01, 6, 24),
+        m.metal,
+        0, 0.85, s * 0.236
+      );
     });
+
     this.el.object3D.add(g);
   }
 });
 
 
 // ======================================================
-// FPS READOUT (attach to a controller; updates twice a second)
+// FPS READOUT
 // ======================================================
+
 AFRAME.registerComponent('fps-counter', {
   schema: {
-    position: { type: 'vec3', default: { x: 0, y: 0.04, z: 0.05 } },
-    rotation: { type: 'vec3', default: { x: -50, y: 0, z: 0 } },
+    position: {
+      type: 'vec3',
+      default: { x: 0, y: 0.04, z: 0.05 }
+    },
+    rotation: {
+      type: 'vec3',
+      default: { x: -50, y: 0, z: 0 }
+    },
     width: { default: 0.07 }
   },
 
   init: function () {
     this.frames = 0;
     this.acc = 0;
+
     this.canvas = document.createElement('canvas');
     this.canvas.width = 128;
     this.canvas.height = 64;
+
     this.ctx = this.canvas.getContext('2d');
+
     this.tex = new THREE.CanvasTexture(this.canvas);
     this.tex.colorSpace = THREE.SRGBColorSpace;
 
     const w = this.data.width;
+
     this.mesh = new THREE.Mesh(
       new THREE.PlaneGeometry(w, w / 2),
-      new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, toneMapped: false, fog: false })
+      new THREE.MeshBasicMaterial({
+        map: this.tex,
+        transparent: true,
+        toneMapped: false,
+        fog: false
+      })
     );
-    const p = this.data.position, r = this.data.rotation;
+
+    const p = this.data.position;
+    const r = this.data.rotation;
+
     this.mesh.position.set(p.x, p.y, p.z);
-    this.mesh.rotation.set(THREE.MathUtils.degToRad(r.x), THREE.MathUtils.degToRad(r.y), THREE.MathUtils.degToRad(r.z));
+
+    this.mesh.rotation.set(
+      THREE.MathUtils.degToRad(r.x),
+      THREE.MathUtils.degToRad(r.y),
+      THREE.MathUtils.degToRad(r.z)
+    );
+
     this.el.object3D.add(this.mesh);
+
     this.draw(0);
   },
 
   draw: function (fps) {
     const g = this.ctx;
+
     g.clearRect(0, 0, 128, 64);
+
     g.fillStyle = 'rgba(0,0,0,0.65)';
     g.fillRect(0, 0, 128, 64);
-    g.fillStyle = fps >= 80 ? '#5CFF7A' : fps >= 60 ? '#FFD84A' : '#FF5A5A';
+
+    g.fillStyle =
+      fps >= 80 ? '#5CFF7A' :
+      fps >= 60 ? '#FFD84A' :
+      '#FF5A5A';
+
     g.font = 'bold 40px Arial';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
+
     g.fillText(String(Math.round(fps)), 64, 28);
+
     g.fillStyle = '#ffffff';
     g.font = '16px Arial';
     g.fillText('FPS', 64, 54);
+
     this.tex.needsUpdate = true;
   },
 
   tick: function (time, delta) {
     this.frames++;
     this.acc += delta;
+
     if (this.acc >= 500) {
       this.draw(this.frames * 1000 / this.acc);
+
       this.frames = 0;
       this.acc = 0;
     }
@@ -1009,6 +1889,7 @@ AFRAME.registerComponent('fps-counter', {
 
   remove: function () {
     this.el.object3D.remove(this.mesh);
+
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();
     this.tex.dispose();
@@ -1019,17 +1900,23 @@ AFRAME.registerComponent('fps-counter', {
 // ======================================================
 // RESET EVERYTHING WITH B
 // ======================================================
+
 AFRAME.registerComponent('game-reset', {
   init: function () {
     this.player = null;
     this.rightController = null;
+
     this.startPositions = [];
     this.trees = [];
+
     this.onReset = () => this.reset();
 
     this.el.addEventListener('loaded', () => {
       this.player = document.querySelector('#player');
-      this.rightController = document.querySelector('#rightController');
+
+      this.rightController =
+        document.querySelector('#rightController');
+
       document.querySelectorAll('.grabbable').forEach(object => {
         this.startPositions.push({
           object,
@@ -1038,59 +1925,107 @@ AFRAME.registerComponent('game-reset', {
           scale: object.object3D.scale.clone()
         });
       });
-      this.trees = Array.from(document.querySelectorAll('[breakable-tree]'));
-      if (this.rightController) this.rightController.addEventListener('bbuttondown', this.onReset);
+
+      this.trees = Array.from(
+        document.querySelectorAll('[breakable-tree]')
+      );
+
+      if (this.rightController) {
+        this.rightController.addEventListener(
+          'bbuttondown',
+          this.onReset
+        );
+      }
     });
   },
 
   reset: function () {
     document.querySelectorAll('[hand-grabber]').forEach(hand => {
       const gr = hand.components['hand-grabber'];
-      if (gr) { gr.held = null; gr.heldVoxel = null; }
+
+      if (gr) {
+        gr.held = null;
+        gr.heldVoxel = null;
+      }
     });
 
     this.startPositions.forEach(saved => {
-      const object = saved.object, obj = object.object3D;
+      const object = saved.object;
+      const obj = object.object3D;
+
       this.el.object3D.attach(obj);
+
       obj.position.copy(saved.position);
       obj.quaternion.copy(saved.quaternion);
       obj.scale.copy(saved.scale);
+
       obj.userData.held = false;
       obj.userData.recalling = false;
       obj.userData.hovering = false;
 
       const body = object.components['physics-body'];
+
       if (body) body.velocity.set(0, 0, 0);
+
       const recall = object.components['hammer-recall'];
-      if (recall) { recall.active = false; recall.targetPosition.set(0, 0, 0); recall.targetRotation.identity(); }
+
+      if (recall) {
+        recall.active = false;
+        recall.targetPosition.set(0, 0, 0);
+        recall.targetRotation.identity();
+      }
+
       const push = object.components['hammer-push'];
-      if (push) { push.previousCenter.set(0, 0, 0); push.hasPreviousCenter = false; push.lastObjectHits.clear(); }
+
+      if (push) {
+        push.previousCenter.set(0, 0, 0);
+        push.hasPreviousCenter = false;
+        push.lastObjectHits.clear();
+      }
     });
 
     this.trees.forEach(tree => {
       const c = tree.components['breakable-tree'];
+
       if (c) c.reset();
     });
 
     const sandbox = this.el.components['voxel-sandbox'];
+
     if (sandbox) sandbox.reset();
 
     if (this.player) {
       this.player.object3D.position.set(0, 0, 0);
       this.player.object3D.rotation.set(0, 0, 0);
+
       const mv = this.player.components['vr-movement'];
-      if (mv) { mv.leftX = 0; mv.leftY = 0; mv.rightX = 0; mv.vel.set(0, 0, 0); mv.turnV = 0; }
+
+      if (mv) {
+        mv.leftX = 0;
+        mv.leftY = 0;
+        mv.rightX = 0;
+        mv.vel.set(0, 0, 0);
+        mv.turnV = 0;
+      }
     }
   },
 
   remove: function () {
-    if (this.rightController) this.rightController.removeEventListener('bbuttondown', this.onReset);
+    if (this.rightController) {
+      this.rightController.removeEventListener(
+        'bbuttondown',
+        this.onReset
+      );
+    }
   }
 });
 </script>
 </head>
 
 <body>
+
+<!-- VR BUTTON: FIRST ELEMENT ON THE PAGE -->
+<button id="vrButton" disabled>Checking VR...</button>
 
 <div id="instructions">
 <strong>VR WORLD V10</strong><br>
@@ -1102,8 +2037,6 @@ Grab cubes: Move individual cubes<br>
 Press B: Reset everything
 </div>
 
-<button id="vrButton" disabled>Checking VR...</button>
-
 <a-scene
   background="color: #cfe3f0"
   fog="type: linear; color: #cfe3f0; near: 30; far: 95"
@@ -1114,69 +2047,152 @@ Press B: Reset everything
   renderer="antialias: true; foveationLevel: 1; highRefreshRate: true"
   shadow="type: pcf">
 
-  <!-- One shadow-casting sun. Tight 28m shadow box at 1024px keeps the Quest fast. -->
+  <!-- LIGHTING -->
   <a-entity
     light="type: directional; color: #FFF1D6; intensity: 2.6; castShadow: true;
            shadowMapWidth: 1024; shadowMapHeight: 1024;
-           shadowCameraLeft: -14; shadowCameraRight: 14; shadowCameraTop: 14; shadowCameraBottom: -14;
-           shadowCameraNear: 1; shadowCameraFar: 40; shadowBias: -0.0004"
+           shadowCameraLeft: -14; shadowCameraRight: 14;
+           shadowCameraTop: 14; shadowCameraBottom: -14;
+           shadowCameraNear: 1; shadowCameraFar: 40;
+           shadowBias: -0.0004"
     position="-6 14 8">
   </a-entity>
 
   <!-- PLAYER -->
   <a-entity id="player" vr-movement="speed: 2.25; turnSpeed: 75">
     <a-camera position="0 1.6 0" near="0.05" far="300"></a-camera>
-    <a-entity id="leftController" laser-controls="hand: left" hand-grabber fps-counter></a-entity>
-    <a-entity id="rightController" laser-controls="hand: right" hand-grabber></a-entity>
+
+    <a-entity
+      id="leftController"
+      laser-controls="hand: left"
+      hand-grabber
+      fps-counter>
+    </a-entity>
+
+    <a-entity
+      id="rightController"
+      laser-controls="hand: right"
+      hand-grabber>
+    </a-entity>
   </a-entity>
 
   <!-- OBJECTS -->
-  <a-box class="grabbable" position="-1 1 -3" width="0.5" height="0.5" depth="0.5"
+  <a-box
+    class="grabbable"
+    position="-1 1 -3"
+    width="0.5"
+    height="0.5"
+    depth="0.5"
     material="color: #D94B43; roughness: 0.6; metalness: 0.05"
-    shadow="cast: true; receive: true" physics-body="radius: 0.35"></a-box>
+    shadow="cast: true; receive: true"
+    physics-body="radius: 0.35">
+  </a-box>
 
-  <a-sphere class="grabbable" position="0 1 -3" radius="0.3" segments-width="24" segments-height="16"
+  <a-sphere
+    class="grabbable"
+    position="0 1 -3"
+    radius="0.3"
+    segments-width="24"
+    segments-height="16"
     material="color: #2675D8; roughness: 0.2; metalness: 0.1"
-    shadow="cast: true; receive: true" physics-body="radius: 0.3"></a-sphere>
+    shadow="cast: true; receive: true"
+    physics-body="radius: 0.3">
+  </a-sphere>
 
-  <a-cylinder class="grabbable" position="1 1 -3" radius="0.3" height="0.7" segments-radial="24"
+  <a-cylinder
+    class="grabbable"
+    position="1 1 -3"
+    radius="0.3"
+    height="0.7"
+    segments-radial="24"
     material="color: #E88B36; roughness: 0.5"
-    shadow="cast: true; receive: true" physics-body="radius: 0.35"></a-cylinder>
+    shadow="cast: true; receive: true"
+    physics-body="radius: 0.35">
+  </a-cylinder>
 
-  <a-box class="grabbable" position="-2 1 -5" width="0.6" height="0.6" depth="0.6"
+  <a-box
+    class="grabbable"
+    position="-2 1 -5"
+    width="0.6"
+    height="0.6"
+    depth="0.6"
     material="color: #D84E8D; roughness: 0.55"
-    shadow="cast: true; receive: true" physics-body="radius: 0.35"></a-box>
+    shadow="cast: true; receive: true"
+    physics-body="radius: 0.35">
+  </a-box>
 
-  <a-sphere class="grabbable" position="2 1 -5" radius="0.4" segments-width="24" segments-height="16"
+  <a-sphere
+    class="grabbable"
+    position="2 1 -5"
+    radius="0.4"
+    segments-width="24"
+    segments-height="16"
     material="color: #F4D52D; roughness: 0.2; metalness: 0.1"
-    shadow="cast: true; receive: true" physics-body="radius: 0.4"></a-sphere>
+    shadow="cast: true; receive: true"
+    physics-body="radius: 0.4">
+  </a-sphere>
 
-  <!-- THOR'S HAMMER (model built by hammer-model) -->
-  <a-entity id="thorHammer" class="grabbable" position="0 1 -2"
-    physics-body="radius: 0.55" hammer-model hammer-recall hammer-push></a-entity>
+  <!-- THOR'S HAMMER -->
+  <a-entity
+    id="thorHammer"
+    class="grabbable"
+    position="0 1 -2"
+    physics-body="radius: 0.55"
+    hammer-model
+    hammer-recall
+    hammer-push>
+  </a-entity>
 
-  <!-- TREES (model built by breakable-tree) -->
+  <!-- TREES -->
   <a-entity position="-5 0 -7" breakable-tree></a-entity>
   <a-entity position="5 0 -8" breakable-tree></a-entity>
 
 </a-scene>
 
+<!-- VR BUTTON SCRIPT -->
 <script>
 const vrBtn = document.getElementById('vrButton');
 const sceneEl = document.querySelector('a-scene');
 
-if (navigator.xr) {
-  navigator.xr.isSessionSupported('immersive-vr').then(ok => {
-    vrBtn.textContent = ok ? 'Enter VR' : 'VR not supported on this device';
-    vrBtn.disabled = !ok;
-  }).catch(() => { vrBtn.textContent = 'VR not available'; });
-} else {
-  vrBtn.textContent = 'VR needs HTTPS and a VR browser';
+async function setupVR() {
+  if (!navigator.xr) {
+    vrBtn.textContent = 'VR needs HTTPS and a VR browser';
+    return;
+  }
+
+  try {
+    const supported =
+      await navigator.xr.isSessionSupported('immersive-vr');
+
+    vrBtn.textContent = supported
+      ? '🥽 ENTER VR'
+      : 'VR not supported on this device';
+
+    vrBtn.disabled = !supported;
+  } catch (error) {
+    vrBtn.textContent = 'VR not available';
+  }
 }
 
-vrBtn.addEventListener('click', () => sceneEl.enterVR());
-sceneEl.addEventListener('enter-vr', () => { vrBtn.style.display = 'none'; });
-sceneEl.addEventListener('exit-vr', () => { vrBtn.style.display = ''; });
+vrBtn.addEventListener('click', async () => {
+  if (vrBtn.disabled) return;
+
+  try {
+    await sceneEl.enterVR();
+  } catch (error) {
+    vrBtn.textContent = 'Could not enter VR';
+  }
+});
+
+sceneEl.addEventListener('enter-vr', () => {
+  vrBtn.style.display = 'none';
+});
+
+sceneEl.addEventListener('exit-vr', () => {
+  vrBtn.style.display = 'block';
+});
+
+setupVR();
 </script>
 
 </body>
